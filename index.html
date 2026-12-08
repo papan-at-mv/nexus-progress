@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PMS Engineering Progress</title>
+<meta name="claude:search" content="A living progress map for a property management software build. A phase strip shows the project is in its foundation phase, and a section explains why the team invested in research and architecture before coding. A mind map shows each engineering workstream as a hub with its items as status-coloured pills, followed by progress bars per workstream, a dated timeline of milestones and a list of open blockers. Click an item to read its note, or filter by status. Also called a project roadmap, status board or progress mind map.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm work report, finding first, newspaper-graphics restraint
+   IDEA: a project mind map pinned on the team wall, with a progress ledger beneath
+   PICTURE: a mind map with a centre core, five workstream hubs and status pills joined by curved wires
+   COLOUR and TYPE: white and ink, one yellow for "in progress", red only for blocked; Manrope
+   LAYOUT: title and key figures, map full width, then progress, timeline, blockers */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#101418);--ink:light-dark(#101418,#e8ecf0);--slate:light-dark(#5b6673,#9aa5b1);--line:light-dark(#d5dbe1,#2c353f);--card:light-dark(#f3f5f7,#1a2128);--yel:#ffd84a;--red:light-dark(#d93a3f,#ff6b6f);--done:light-dark(#101418,#e8ecf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,52px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.08;font-weight:800;margin:0 0 10px;text-wrap:balance}
+h2{font-size:22px;line-height:1.2;margin:0 0 16px;font-weight:800}
+.sub{color:var(--slate);margin:0;max-width:68ch}
+.note{font-size:13px;color:var(--slate)}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px 40px;align-items:end}
+.kpis{display:flex;gap:10px;flex-wrap:wrap}
+.kpi{padding:12px 16px;border-radius:10px;background:var(--card);min-width:110px}
+.kpi b{display:block;font-size:30px;line-height:1.1;font-weight:800;white-space:nowrap}
+.kpi span{font-size:13px;color:var(--slate)}
+.kpi.main{background:var(--yel);color:#101418}.kpi.main span{color:#3d3a26}
+@media(max-width:820px){.head{grid-template-columns:minmax(0,1fr)}}
+.phases{grid-column:1/-1;list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.ph{padding:10px 12px 10px;border-top:5px solid var(--line);line-height:1.25}
+.ph b{display:block;font-weight:800}.ph span{font-size:13px;color:var(--slate)}
+.ph.done{border-top-color:var(--done)}.ph.now{border-top-color:var(--yel)}
+@media(max-width:600px){.phases{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+</style>
+<header class="band" style="padding-bottom:12px"><div class="wrap head">
+  <div>
+    <h1>PMS engineering: we’re in the foundation phase, and the product build starts after a few decisions</h1>
+    <p class="sub">Everything the engineering team has done since kickoff in mid-Nov 2026, as one map. Updated <span id="today"></span>. Owner: Papan Sarkar.</p>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <ol class="phases" aria-label="Project phases">
+    <li class="ph done"><b>Research</b><span>Done</span></li>
+    <li class="ph now"><b>Decisions</b><span>In progress</span></li>
+    <li class="ph now"><b>Setup</b><span>In progress</span></li>
+    <li class="ph"><b>Build</b><span>Not started · 0%</span></li>
+    <li class="ph"><b>Launch</b><span>Not started</span></li>
+  </ol>
+</div></header>
+
+<style>
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.chip{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:14px;font-weight:600}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible,.leaf:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.dot{width:11px;height:11px;border-radius:50%;flex:none;display:inline-block}
+.s-done .dot,.dot.s-done{background:var(--done)}
+.s-prog .dot,.dot.s-prog{background:var(--yel);box-shadow:0 0 0 1px #c9a500 inset}
+.s-block .dot,.dot.s-block{background:var(--red)}
+.s-todo .dot,.dot.s-todo{background:transparent;box-shadow:0 0 0 1.6px var(--slate) inset}
+.map{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:clamp(20px,3vw,56px);align-items:center;padding:8px 0}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.side{display:flex;flex-direction:column;gap:30px;position:relative;z-index:1}
+.branch{display:flex;align-items:center;gap:clamp(22px,3.4vw,52px)}
+.side.l .branch{flex-direction:row-reverse}
+.leaves{display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.side.l .leaves{align-items:flex-end}
+.hub{flex:none;padding:12px 16px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:800;line-height:1.2;width:168px}
+.hub small{display:block;font-weight:600;font-size:13px;opacity:.75;margin-top:6px}
+.hub i{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--bg) 25%,transparent);margin-top:8px;overflow:hidden}
+.hub i u{display:block;height:100%;background:var(--yel)}
+.leaf{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:999px;background:var(--card);border:1px solid transparent;font-size:14px;line-height:1.25;cursor:pointer;text-align:left;max-width:260px;transition:opacity .2s}
+.leaf.s-block{border-color:var(--red)}
+.leaf.s-todo{background:transparent;border:1px dashed var(--line)}
+.leaf.sel{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.map[data-f]:not([data-f=all]) .leaf{opacity:.22}
+.map[data-f=done] .leaf.s-done,.map[data-f=prog] .leaf.s-prog,.map[data-f=block] .leaf.s-block,.map[data-f=todo] .leaf.s-todo{opacity:1}
+.core{position:relative;z-index:1;width:156px;height:156px;border-radius:50%;background:var(--yel);color:#101418;display:grid;place-content:center;text-align:center;box-shadow:0 10px 30px -12px rgba(0,0,0,.35)}
+.core b{font-size:15px;font-weight:800;line-height:1.2}
+.core em{font-style:normal;font-size:36px;font-weight:800;line-height:1.1}
+.core span{font-size:12px;color:#3d3a26}
+.detail{margin-top:18px;padding:14px 18px;border-radius:12px;background:var(--card);min-height:56px}
+.detail b{display:block}
+@media(max-width:960px){
+  .map{grid-template-columns:minmax(0,1fr);justify-items:start}
+  .core{justify-self:center;order:-1}
+  .branch,.side.l .branch{flex-direction:column;align-items:flex-start;gap:10px}
+  .leaves,.side.l .leaves{align-items:flex-start;padding-left:18px;border-left:2px solid var(--line);margin-left:16px}
+  .leaf{max-width:100%}
+}
+</style>
+<section class="band" style="padding-top:12px"><div class="wrap">
+  <div class="legend" id="legend" role="group" aria-label="Filter by status"></div>
+  <div class="map" id="map" data-f="all">
+    <svg id="wires" aria-hidden="true"></svg>
+    <div class="side l" id="left"></div>
+    <div class="core"><b>Foundation</b><em id="overall"></em><span>checklist done</span></div>
+    <div class="side r" id="right"></div>
+  </div>
+  <div class="detail" id="detail" aria-live="polite"><b>Click any item</b><span class="note">to read what it is and where it stands.</span></div>
+  <p class="note">The % covers the foundation checklist on this map, not the product: no product code has been written yet. Each item counts equally (done = 1, in progress = ½), not weighted by effort. Once sprints start, product build progress will come from Jira epics per module. The statuses come from project chats between 20 Nov and 8 Dec 2026, so check them before sharing.</p>
+</div></section>
+
+<style>
+.why h2{font-size:clamp(26px,3vw,36px);line-height:1.1;margin:0 0 6px;text-wrap:balance}
+.why .k{color:var(--slate);margin:0 0 22px}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.t{padding:18px;border-radius:14px;background:var(--card)}
+.t.y{background:var(--yel);color:#101418}
+.t b{display:block;font-size:19px;line-height:1.2;font-weight:800;margin-bottom:10px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tag{font-size:13px;line-height:1.3;padding:5px 10px;border-radius:999px;background:var(--bg);border:1px solid var(--line)}
+.t.y .tag{background:rgba(255,255,255,.55);border-color:transparent;color:#101418}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;position:relative;margin-top:8px}
+.flow::before{content:"";position:absolute;left:4%;right:4%;top:23px;height:2px;background:var(--line)}
+.st{position:relative}
+.st i{display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:var(--ink);color:var(--bg);font-style:normal;font-weight:800;font-size:15px;margin-bottom:10px;position:relative}
+.st.y i{background:var(--yel);color:#101418}
+.st b{display:block;font-weight:800;line-height:1.2}
+.st small{display:block;color:var(--slate);font-size:13px;margin:2px 0 8px}
+.trail{display:grid;gap:8px;margin-top:22px}
+.tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px}
+.tr span{padding:6px 12px;border-radius:999px;background:var(--card)}
+.tr em{font-style:normal;color:var(--slate)}
+.tr a{padding:6px 12px;border-radius:999px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700}
+.tr a:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+@media(max-width:860px){.three{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.flow::before{left:23px;right:auto;top:0;bottom:0;width:2px;height:auto}.st{display:grid;grid-template-columns:48px minmax(0,1fr);gap:0 14px}.st i{grid-row:span 3}}
+</style>
+<section class="band why" id="why-rnd"><div class="wrap">
+  <h2>Why R&amp;D first: code is fast now, decisions aren’t</h2>
+  <p class="k">Agents build exactly what we specify, so we specify carefully.</p>
+  <div class="three">
+    <div class="t y"><b>Agents follow our docs</b><div class="tags"><span class="tag">Stack decisions</span><span class="tag">Standards</span><span class="tag">12 skills</span><span class="tag">5 agents</span></div></div>
+    <div class="t"><b>Hard to undo, so decide first</b><div class="tags"><span class="tag">Data layer</span><span class="tag">Tenant isolation</span><span class="tag">Ledger</span><span class="tag">Auth</span><span class="tag">Module boundaries</span></div></div>
+    <div class="t"><b>Rework already avoided</b><div class="tags"><span class="tag">Next.js → TanStack, pre-code</span><span class="tag">Prisma on hold: 6/9 reports raw SQL</span><span class="tag">4/7 palettes fail contrast</span></div></div>
+  </div>
+</div></section>
+
+<section class="band why" style="padding-top:0"><div class="wrap">
+  <h2>Every discussion becomes direction</h2>
+  <p class="k">Nothing stays in a meeting. It’s noted, decided, ticketed and kept in view.</p>
+  <div class="flow">
+    <div class="st"><i>1</i><b>Discuss</b><small>Calls, walkthroughs, team sessions</small><div class="tags"><span class="tag">Entrata walkthrough</span><span class="tag">TanStack session</span></div></div>
+    <div class="st"><i>2</i><b>Note</b><small>Recap shared the same day</small><div class="tags"><span class="tag">Meeting recaps</span><span class="tag">PMS Call Gist</span></div></div>
+    <div class="st"><i>3</i><b>Decide</b><small>Recorded with evidence</small><div class="tags"><span class="tag">Stack board: 24 layers</span><span class="tag">Decision records</span></div></div>
+    <div class="st y"><i>4</i><b>Ticket</b><small>Owner and status in Jira</small><div class="tags"><span class="tag">17 items in NXD</span><span class="tag">5 logged on 8 Dec</span></div></div>
+    <div class="st"><i>5</i><b>Keep in view</b><small>One place to look</small><div class="tags"><span class="tag">This map</span><span class="tag">Stack board</span><span class="tag">Confluence</span></div></div>
+  </div>
+  <div class="trail" aria-label="Today's trail">
+    <div class="tr"><span>Entrata walkthrough</span><em>→</em><span>Recap</span><em>→</em><a href="https://matadiventures.atlassian.net/browse/NXD-20">NXD-20 Trainer mode</a></div>
+    <div class="tr"><span>TanStack session</span><em>→</em><span>Stack board</span><em>→</em><a href="https://matadiventures.atlassian.net/browse/NXD-24">NXD-24 · Aditya</a></div>
+    <div class="tr"><span>PDF tooling R&amp;D</span><em>→</em><span>New board layer</span><em>→</em><a href="https://matadiventures.atlassian.net/browse/NXD-23">NXD-23 · Manthan</a></div>
+  </div>
+  <p class="note" style="margin-top:14px">Jira counts read from Nexus Discovery on 8 Dec 2026. Speed-up from agents isn’t measured yet; time per ticket will be tracked from sprint 1.</p>
+</div></section>
+
+<style>
+.prog{display:grid;gap:12px}
+.row{display:grid;grid-template-columns:190px minmax(0,1fr) 52px;gap:14px;align-items:center}
+.bar{display:flex;height:14px;border-radius:7px;background:var(--card);overflow:hidden}
+.bar i{display:block;height:100%}
+.bar .d{background:var(--done)}.bar .p{background:var(--yel)}.bar .b{background:var(--red)}
+.row b{font-weight:700}.row span{text-align:right;font-weight:800;white-space:nowrap}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) 48px}.row .bar{grid-column:1/-1;order:3}}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px)}
+@media(max-width:900px){.cols{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band" style="background:var(--card)"><div class="wrap cols">
+  <div>
+    <h2>Foundation checklist by workstream</h2>
+    <div class="prog" id="prog"></div>
+    <p class="note" style="margin-top:14px"><span class="dot s-done"></span> done &nbsp; <span class="dot s-prog"></span> in progress &nbsp; <span class="dot s-block"></span> blocked &nbsp; the rest is not started</p>
+  </div>
+  <div>
+    <h2>Blockers</h2>
+    <div id="blockers"></div>
+  </div>
+</div></section>
+
+<style>
+.tl{display:flex;gap:0;overflow-x:auto;scroll-snap-type:x mandatory;padding:6px 2px 14px}
+.ev{flex:0 0 188px;scroll-snap-align:start;position:relative;padding:28px 16px 0 0}
+.ev::before{content:"";position:absolute;left:0;right:0;top:9px;height:2px;background:var(--line)}
+.ev::after{content:"";position:absolute;left:0;top:3px;width:14px;height:14px;border-radius:50%;background:var(--done)}
+.ev.next::after{background:var(--bg);box-shadow:0 0 0 2px var(--slate) inset}
+.ev.next::before{background:repeating-linear-gradient(90deg,var(--line) 0 6px,transparent 6px 12px)}
+.ev time{font-weight:800;font-size:14px;white-space:nowrap}
+.ev p{margin:4px 0 0;font-size:14px;line-height:1.35}
+.tlnav{display:flex;gap:8px}
+.tlnav button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-size:18px}
+.tlhead{display:flex;justify-content:space-between;align-items:center;gap:12px}
+</style>
+<section class="band"><div class="wrap">
+  <div class="tlhead"><h2>Timeline</h2><div class="tlnav"><button id="pv" aria-label="Earlier">‹</button><button id="nx" aria-label="Later">›</button></div></div>
+  <div class="tl" id="tl" tabindex="0" aria-label="Milestones"></div>
+  <p class="note">Dates before 1 Dec are approximate, taken from when each piece came up in chat. Dashed items are planned and have no date yet.</p>
+</div></section>
+
+<style>
+.bl{padding:14px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px}
+.bl:first-child{padding-top:0}
+.bl .dot{margin-top:7px}
+.bl b{font-weight:800}
+.bl p{margin:2px 0 0;font-size:14px;color:var(--slate)}
+.bl .meta{grid-column:2;font-size:13px;font-weight:700}
+</style>
+
+<footer class="band note" style="padding-top:0"><div class="wrap">Built from MV Research project chats and docs (data-layer decision, Jira guide, docs standard) and the <a href="https://nexus-tech-stack.netlify.app/" style="color:inherit">PMS tech stack board</a> (read 8 Dec 2026). To update it, ask Claude to change the item list. Once the Jira dev project is live, the items can come from Jira epics instead.</div></footer>
+
+<script>
+{
+const W=[
+ {id:'dom',name:'Domain research',side:'l',items:[
+  ['Buildium study','done','Full walkthrough of the tutorial playlist and a feature map, including where competitors fall short.'],
+  ['AppFolio study','done','23-episode playlist summarised: setup, leasing, payments, maintenance and accounting.'],
+  ['Entrata review','done','Strengths and drawbacks drawn from G2 and Capterra reviews.'],
+  ['PMS concepts cheat sheet','done','"PMS Call Gist": 89 concepts across 9 tabs for the team.'],
+  ['User roles & portals','done','Staff, owners, tenants, applicants, vendors and HOA boards. Proposal: editable permission sets.'],
+  ['Enquiry / lead pipeline','done','From enquiry through tour, application and lease, with a draft data model.'],
+  ['Applicant "trainer" flow','prog','From the Entrata walkthrough with Chadee: flag missing applicant info, guide the next step, make rules like 2.5x income configurable.'],
+  ['Target customer: management companies','done','Property management companies, as set during early research. Not a blocker for engineering.']]},
+ {id:'lst',name:'Listings & syndication',side:'l',items:[
+  ['Syndication research','done','Apartments.com, Zillow, Zumper, RentalSource, Dwellsy: integration method, cost and approval time compared.'],
+  ['MITS feed POC','done','Generates and validates Apartments.com-format feeds locally. Publishing to outside sites is turned off.'],
+  ['Apartments.com integration doc','done','Written by Papan and reviewed, with alternatives and questions for Apartments.com.'],
+  ['Partner outreach','prog','Re-sent from the official Matadi email. Drafts also exist for Zillow, Zumper and Leasey.'],
+  ['Partner access','block','No integration access yet, so the POC can’t publish. Zillow and Apartments.com can take weeks to approve.']]},
+ {id:'arc',name:'Architecture & stack',side:'r',items:[
+  ['Modular monolith + NestJS','done','Approved on the tech stack board. NestJS is the only server.'],
+  ['Frontend: TanStack Router + Query, Vite 8','done','Approved. Chosen over Next.js after a scored comparison; TanStack Start on hold. Aditya presented the stack to the team.'],
+  ['TanStack Table v9 + Virtual','done','Approved for tables and long lists such as the rent roll.'],
+  ['Tech stack board','done','Live at nexus-tech-stack.netlify.app (team passcode): 7 layers approved, 7 leaning, 10 open.'],
+  ['Data layer: Drizzle (draft)','prog','Selected, not final. 5 ORMs tested on 9 real PMS reports. Drizzle narrowly ahead of MikroORM (4.09 vs 4.04), about 55% confidence.'],
+  ['UI & forms: shadcn, Zod 4','prog','Selected, not final. Confirm shadcn with the designer; TanStack Form still being considered.'],
+  ['API contract: OpenAPI client','prog','Selected, not final: OpenAPI generates a typed api-client for the frontend.'],
+  ['E2E tests: Playwright','prog','Selected, not final.'],
+  ['PostgreSQL + shared-table RLS','block','PostgreSQL is selected, but shared-table RLS still needs the technical director\u2019s confirmation.'],
+  ['Hosting: containers or Lambda','block','Both options being considered. The technical director decides.'],
+  ['Auth: cookie session or JWT','todo','Both being considered. The senior engineer decides.'],
+  ['Jobs & queue: BullMQ or Temporal','todo','Both being considered; neither analysed yet.'],
+  ['Monorepo: Turborepo, Nx or Bun','todo','Three options being considered.'],
+  ['PDF generation library','todo','New on the board: PDFme, PDFKit, jsPDF, Puppeteer and pdf-lib being considered.'],
+  ['Not yet scoped','todo','No options yet for file storage, web test runner, payments, tenant screening or email/SMS.'],
+  ['Automation rules engine','todo','Proposal: trigger \u2192 condition \u2192 action, with our own templates. Not agreed yet.']]},
+ {id:'ai',name:'AI dev setup',side:'r',items:[
+  ['Coding agent: Claude Code','done','Approved on the tech stack board. Agent-first build.'],
+  ['superpowers & ECC evaluated','done','Used as references only. We build our own setup and own it fully.'],
+  ['Own Claude Code plugin','done','12 skills, 5 agents and 3 safety hooks, kept in a separate repo. Passes validation.'],
+  ['Team setup guide','prog','Published on Confluence for Windows and Linux. A review found 3 errors that aren’t fixed yet.'],
+  ['AI cost guardrails','todo','Route tasks to model tiers, cap retries, track cost per PR. Discussed but not adopted.']]},
+ {id:'prc',name:'Process & docs',side:'l',items:[
+  ['Discussions logged in Jira','done','Nexus Discovery holds 17 items (11 epics from 3 Dec). 5 were logged on 8 Dec straight from that day\u2019s discussions.'],
+  ['Engineering docs standard','done','"How We Write Engineering Docs": point first, short, visuals, sources linked.'],
+  ['Jira dev process','prog','2-week sprints, one epic per module, separate from NXD. Waiting on Shantam’s sign-off.'],
+  ['Confluence homepage','prog','Draft and preview are ready. Nothing has been published yet.'],
+  ['Designer onboarding pack','prog','UI research reviewed, palette accessibility checked, kick-start list drafted.'],
+  ['Scope baseline (NXD-6)','block','Must be signed before the dev project starts.'],
+  ['Sprint 1','todo','Starts after the sign-offs. The first module hasn’t been chosen.']]}
+];
+const BL=[
+ ['Listing-site partner access','Blocks: publishing listings from the POC','Owner: Papan (outreach). Apartments.com, Zillow and RentalSource decide.','2026-12-01'],
+ ['Decisions before module 1','NXD-6 scope sign-off, Jira dev setup, data-layer weights, PostgreSQL + RLS, hosting','Owner: Shantam / technical director','2026-12-04']
+];
+const TL=[
+ ['~20 Nov','Listing syndication research'],['~23 Nov','Docs standard; agentic repos reviewed'],['24 Nov','Agentic setup approach presented'],
+ ['~25 Nov','Syndication POC guide; AppFolio study'],['26 Nov','UI/UX research reviewed'],['27 Nov','Buildium feature map; PMS Call Gist'],
+ ['1 Dec','Partner outreach from official email'],['3 Dec','User roles; frontend analysis; Jira epics set up'],['4 Dec','Data-layer bake-off; own agent plugin + Confluence guide'],
+ ['7 Dec','Jira process; tech stack board; enquiry pipeline'],['8 Dec','Entrata recap; TanStack session; 5 Jira items logged'],
+ ['Next','Sign-offs (NXD-6, Jira, data layer)',1],['Next','Jira dev project live',1],['Next','Sprint 1 on the first module',1]
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sc={done:'s-done',prog:'s-prog',block:'s-block',todo:'s-todo'};
+const lab={done:'Done',prog:'In progress',block:'Blocked',todo:'Not started'};
+const pct=it=>Math.round(it.reduce((a,x)=>a+(x[1]==='done'?1:x[1]==='prog'?.5:0),0)/it.length*100);
+const all=W.flatMap(w=>w.items);
+const cnt=k=>all.filter(x=>x[1]===k).length;
+const d=new Date();document.getElementById('today').textContent=d.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+document.getElementById('overall').textContent=pct(all)+'%';
+document.getElementById('kpis').innerHTML=[['main',pct(all)+'%','foundation checklist'],['',cnt('done'),'done'],['',cnt('prog'),'in progress'],['',cnt('block'),'blocked']].map(k=>`<div class="kpi ${k[0]}"><b>${k[1]}</b><span>${k[2]}</span></div>`).join('');
+document.getElementById('legend').innerHTML=[['all','All',''],['done',lab.done,'s-done'],['prog',lab.prog,'s-prog'],['block',lab.block,'s-block'],['todo',lab.todo,'s-todo']].map(f=>`<button class="chip" data-f="${f[0]}" aria-pressed="${f[0]==='all'}">${f[2]?`<span class="dot ${f[2]}"></span>`:''}${f[1]}</button>`).join('');
+const br=w=>`<div class="branch" data-w="${w.id}"><div class="hub" id="h-${w.id}">${esc(w.name)}<small>${pct(w.items)}% · ${w.items.length} items</small><i><u style="width:${pct(w.items)}%"></u></i></div><div class="leaves">${w.items.map((x,i)=>`<button class="leaf ${sc[x[1]]}" data-k="${w.id}-${i}"><span class="dot"></span>${esc(x[0])}</button>`).join('')}</div></div>`;
+document.getElementById('left').innerHTML=W.filter(w=>w.side==='l').map(br).join('');
+document.getElementById('right').innerHTML=W.filter(w=>w.side==='r').map(br).join('');
+document.getElementById('prog').innerHTML=W.map(w=>{const n=w.items.length,c=k=>w.items.filter(x=>x[1]===k).length/n*100;return `<div class="row"><b>${esc(w.name)}</b><div class="bar" role="img" aria-label="${pct(w.items)} percent"><i class="d" style="width:${c('done')}%"></i><i class="p" style="width:${c('prog')}%"></i><i class="b" style="width:${c('block')}%"></i></div><span>${pct(w.items)}%</span></div>`}).join('');
+const days=s=>{const [y,m,dd]=s.split('-').map(Number);return Math.max(0,Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-new Date(y,m-1,dd))/864e5))};
+document.getElementById('blockers').innerHTML=BL.map(b=>`<div class="bl"><span class="dot s-block"></span><div><b>${esc(b[0])}</b><p>${esc(b[1])}</p></div><div class="meta">${esc(b[2])} · open ${days(b[3])} days</div></div>`).join('');
+const tl=document.getElementById('tl');
+tl.innerHTML=TL.map(e=>`<div class="ev${e[2]?' next':''}"><time>${esc(e[0])}</time><p>${esc(e[1])}</p></div>`).join('');
+const step=dir=>tl.scrollBy({left:dir*tl.clientWidth*.8,behavior:'smooth'});
+document.getElementById('pv').addEventListener('click',()=>step(-1));
+document.getElementById('nx').addEventListener('click',()=>step(1));
+tl.addEventListener('keydown',e=>{if(e.key==='ArrowRight')step(1);if(e.key==='ArrowLeft')step(-1)});
+const map=document.getElementById('map'),svg=document.getElementById('wires'),det=document.getElementById('detail');
+document.getElementById('legend').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;map.dataset.f=b.dataset.f;document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed',c===b))});
+map.addEventListener('click',e=>{const l=e.target.closest('.leaf');if(!l)return;const [wid,i]=l.dataset.k.split('-');const w=W.find(x=>x.id===wid),it=w.items[+i];document.querySelectorAll('.leaf.sel').forEach(x=>x.classList.remove('sel'));l.classList.add('sel');det.innerHTML=`<b><span class="dot ${sc[it[1]]}"></span> ${esc(it[0])} <span class="note">· ${lab[it[1]]} · ${esc(w.name)}</span></b><span>${esc(it[2])}</span>`});
+const col={done:'var(--line)',prog:'#d9b630',block:'var(--red)',todo:'var(--line)'};
+const draw=()=>{
+  if(matchMedia('(max-width:960px)').matches){svg.innerHTML='';return}
+  const m=map.getBoundingClientRect(),core=map.querySelector('.core').getBoundingClientRect();
+  const R=r=>({l:r.left-m.left,r:r.right-m.left,y:r.top-m.top+r.height/2});
+  const cv=(x1,y1,x2,y2,c,dash)=>{const mx=(x1+x2)/2;return `<path d="M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}" fill="none" stroke="${c}" stroke-width="${dash===0?2.5:1.6}"${dash?' stroke-dasharray="4 4"':''}/>`};
+  const C=R(core);let out='';
+  W.forEach(w=>{const h=R(document.getElementById('h-'+w.id).getBoundingClientRect()),L=w.side==='l';
+    out+=cv(L?C.l:C.r,C.y,L?h.r:h.l,h.y,'var(--slate)',0);
+    map.querySelectorAll(`.branch[data-w="${w.id}"] .leaf`).forEach((el,i)=>{const s=w.items[i][1],p=R(el.getBoundingClientRect());out+=cv(L?h.l:h.r,h.y,L?p.r:p.l,p.y,col[s],s==='todo'||s==='block')})});
+  svg.innerHTML=out};
+const ro=new ResizeObserver(draw);ro.observe(map);
+if(document.fonts)document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>
